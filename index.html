@@ -1,0 +1,1852 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>마진 및 ROI 계산기</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161922;
+    --surface2: #1e2230;
+    --border: #2a2f40;
+    --accent: #4f8ef7;
+    --accent2: #00d4aa;
+    --danger: #ff4f6a;
+    --warn: #ffb347;
+    --text: #e8eaf0;
+    --text2: #8b90a8;
+    --text3: #5a5f75;
+    --naver: #03c75a;
+    --coupang: #e9413f;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0 0 0;
+  }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, #0d0f14 0%, #1a1f35 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 28px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(20px);
+  }
+
+  .header-left h1 {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+
+  .header-left p {
+    font-size: 12px;
+    color: var(--text3);
+    margin-top: 3px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 6px;
+    background: var(--surface);
+    padding: 5px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+
+  .tab {
+    padding: 8px 22px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.2s;
+    color: var(--text2);
+    background: transparent;
+  }
+
+  .tab.active-naver { background: var(--naver); color: #000; }
+  .tab.active-coupang { background: var(--coupang); color: #fff; }
+  .tab:not(.active-naver):not(.active-coupang):hover { background: var(--border); color: var(--text); }
+
+  /* MAIN LAYOUT */
+  .main {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 32px 40px;
+  }
+
+  /* GLOBAL SETTINGS */
+  .settings-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px 28px;
+    margin-bottom: 28px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  .settings-section h3 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text3);
+    margin-bottom: 14px;
+    font-weight: 600;
+  }
+
+  .settings-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    flex: 1;
+    min-width: 120px;
+  }
+
+  .field-group label {
+    font-size: 11px;
+    color: var(--text2);
+    font-weight: 500;
+  }
+
+  .field-group input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    width: 100%;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+
+  .field-group input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(79,142,247,0.1);
+  }
+
+  .pct-badge {
+    font-size: 11px;
+    color: var(--text3);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* PRODUCTS GRID */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .section-header h2 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .add-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text2);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 500;
+  }
+
+  .add-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* PRODUCT CARD */
+  .product-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .product-card:hover { border-color: #3a3f55; }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    gap: 14px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .card-num {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text3);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 3px 8px;
+    border-radius: 5px;
+    min-width: 36px;
+    text-align: center;
+  }
+
+  .card-title-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .card-title-input::placeholder { color: var(--text3); }
+
+  .card-badges {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .badge {
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+  }
+
+  .badge-ratio { background: rgba(79,142,247,0.12); color: var(--accent); border: 1px solid rgba(79,142,247,0.25); }
+  .badge-ok { background: rgba(0,212,170,0.12); color: var(--accent2); border: 1px solid rgba(0,212,170,0.25); }
+  .badge-warn { background: rgba(255,179,71,0.12); color: var(--warn); border: 1px solid rgba(255,179,71,0.25); }
+  .badge-bad { background: rgba(255,79,106,0.12); color: var(--danger); border: 1px solid rgba(255,79,106,0.25); }
+
+  .delete-btn {
+    background: none;
+    border: none;
+    color: var(--text3);
+    cursor: pointer;
+    font-size: 16px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: all 0.2s;
+  }
+
+  .delete-btn:hover { background: rgba(255,79,106,0.1); color: var(--danger); }
+
+  .chevron {
+    color: var(--text3);
+    font-size: 12px;
+    transition: transform 0.2s;
+  }
+
+  .chevron.open { transform: rotate(180deg); }
+
+  /* CARD BODY */
+  .card-body { display: none; }
+  .card-body.open { display: block; }
+
+  .card-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+  }
+
+  .card-section {
+    background: var(--surface);
+    padding: 20px 24px;
+  }
+
+  .card-section h4 {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text3);
+    margin-bottom: 14px;
+    font-weight: 600;
+  }
+
+  .input-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+  }
+
+  .input-row:last-child { border-bottom: none; }
+
+  .input-label {
+    font-size: 12px;
+    color: var(--text2);
+    flex: 1;
+  }
+
+  .input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .input-wrap input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    width: 110px;
+    text-align: right;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .input-wrap input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(79,142,247,0.1);
+  }
+
+  .unit {
+    font-size: 11px;
+    color: var(--text3);
+    font-family: 'JetBrains Mono', monospace;
+    min-width: 24px;
+  }
+
+  /* RESULTS */
+  .results-section {
+    background: var(--surface2);
+    padding: 20px 24px;
+    border-top: 1px solid var(--border);
+  }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+
+  .result-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+
+  .result-item.highlight {
+    border-color: rgba(79,142,247,0.3);
+    background: rgba(79,142,247,0.05);
+  }
+
+  .result-item.highlight-green {
+    border-color: rgba(0,212,170,0.3);
+    background: rgba(0,212,170,0.05);
+  }
+
+  .result-label {
+    font-size: 10px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+
+  .result-value {
+    font-size: 16px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text);
+  }
+
+  .result-sub {
+    font-size: 10px;
+    color: var(--text3);
+    margin-top: 3px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* SUMMARY TABLE */
+  .summary-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px 28px;
+    margin-top: 28px;
+    overflow-x: auto;
+  }
+
+  .summary-card h2 {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 20px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+
+  thead tr {
+    border-bottom: 2px solid var(--border);
+  }
+
+  th {
+    padding: 10px 12px;
+    text-align: right;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text3);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  th:first-child { text-align: left; }
+
+  td {
+    padding: 10px 12px;
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    color: var(--text2);
+    white-space: nowrap;
+  }
+
+  td:first-child {
+    text-align: left;
+    font-family: 'Noto Sans KR', sans-serif;
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .td-good { color: var(--accent2) !important; }
+  .td-warn { color: var(--warn) !important; }
+  .td-bad { color: var(--danger) !important; }
+
+  /* PANEL show/hide */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .required-badge {
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(255, 179, 71, 0.15);
+    color: var(--warn);
+    border: 1px solid rgba(255, 179, 71, 0.3);
+    letter-spacing: 0.5px;
+    vertical-align: middle;
+    margin-left: 6px;
+  }
+
+  .input-wrap input.empty-required {
+    border-color: rgba(255, 179, 71, 0.5);
+    background: rgba(255, 179, 71, 0.04);
+  }
+
+  .input-wrap input.empty-required:focus {
+    border-color: var(--warn);
+    box-shadow: 0 0 0 2px rgba(255, 179, 71, 0.12);
+  }
+    .header { padding: 16px 20px; flex-direction: column; gap: 12px; align-items: flex-start; }
+    .main { padding: 20px; }
+    .settings-card { grid-template-columns: 1fr; }
+    .card-grid { grid-template-columns: 1fr; }
+    .results-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>마진 및 ROI 계산기</h1>
+    <p>2026 REV.1 · Margin & ROI Calculation System</p>
+  </div>
+  <div class="tabs">
+    <button class="tab active-naver" onclick="switchTab('naver')">🟢 네이버</button>
+    <button class="tab" onclick="switchTab('coupang')">🔴 쿠팡</button>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- NAVER PANEL -->
+  <div class="panel active" id="panel-naver">
+
+    <!-- GLOBAL SETTINGS -->
+    <div class="settings-card">
+      <div class="settings-section">
+        <h3>⚙️ 기준 비율 (2024년 결산)</h3>
+        <div class="settings-row">
+          <div class="field-group">
+            <label>제조노무비율</label>
+            <input type="number" id="n-labor-rate" value="3.17" step="0.01" min="0" oninput="recalcAll('naver')">
+            <span class="pct-badge">%</span>
+          </div>
+          <div class="field-group">
+            <label>제조경비율</label>
+            <input type="number" id="n-expense-rate" value="16.89" step="0.01" min="0" oninput="recalcAll('naver')">
+            <span class="pct-badge">%</span>
+          </div>
+          <div class="field-group">
+            <label>원재료비율 목표</label>
+            <input type="number" id="n-raw-target" value="54" step="1" min="0" max="100" oninput="recalcAll('naver')">
+            <span class="pct-badge">%</span>
+          </div>
+          <div class="field-group">
+            <label>변동비율 목표</label>
+            <input type="number" id="n-var-target" value="25" step="1" min="0" max="100" oninput="recalcAll('naver')">
+            <span class="pct-badge">%</span>
+          </div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <h3>📋 안내</h3>
+        <p style="font-size:12px;color:var(--text2);line-height:1.7;">
+          • <b>직접재료비</b> = 원재료비 (직접 입력)<br>
+          • <b>제조노무비</b> = 직접재료비 × 노무비율<br>
+          • <b>제조경비</b> = 직접재료비 × 경비율<br>
+          • <b>제조원가</b> = 직접재료비 + 제조노무비 + 제조경비<br>
+          • <b>변동비</b> = 세제외공급가 × 변동비율<br>
+          • <b>공급가</b> = 판매가 ÷ 1.1 (VAT 제외)
+        </p>
+      </div>
+    </div>
+
+    <!-- PRODUCTS -->
+    <div class="section-header">
+      <h2>제품 목록 (네이버)</h2>
+      <button class="add-btn" onclick="addProduct('naver')">＋ 제품 추가</button>
+    </div>
+    <div id="naver-products"></div>
+
+    <!-- SUMMARY -->
+    <div class="summary-card">
+      <h2>📊 전체 요약</h2>
+      <table id="naver-summary">
+        <thead>
+          <tr>
+            <th>제품명</th>
+            <th>직접재료비</th>
+            <th>제조원가</th>
+            <th>변동비</th>
+            <th>총원가</th>
+            <th>판매가</th>
+            <th>공급가</th>
+            <th>공헌이익(금액)</th>
+            <th>공헌이익율</th>
+            <th>원재료비율</th>
+            <th>총원가율</th>
+          </tr>
+        </thead>
+        <tbody id="naver-summary-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- COUPANG PANEL -->
+  <div class="panel" id="panel-coupang">
+
+    <!-- GLOBAL SETTINGS -->
+    <div class="settings-card">
+      <div class="settings-section">
+        <h3>⚙️ 기준 비율 (2024년 결산)</h3>
+        <div class="settings-row">
+          <div class="field-group">
+            <label>제조노무비율</label>
+            <input type="number" id="c-labor-rate" value="3.17" step="0.01" min="0" oninput="recalcAll('coupang')">
+            <span class="pct-badge">%</span>
+          </div>
+          <div class="field-group">
+            <label>제조경비율</label>
+            <input type="number" id="c-expense-rate" value="16.89" step="0.01" min="0" oninput="recalcAll('coupang')">
+            <span class="pct-badge">%</span>
+          </div>
+          <div class="field-group">
+            <label>원재료비율 목표</label>
+            <input type="number" id="c-raw-target" value="70" step="1" min="0" max="100" oninput="recalcAll('coupang')">
+            <span class="pct-badge">%</span>
+          </div>
+          <div class="field-group">
+            <label>변동비율 목표</label>
+            <input type="number" id="c-var-target" value="10" step="1" min="0" max="100" oninput="recalcAll('coupang')">
+            <span class="pct-badge">%</span>
+          </div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <h3>📋 안내 (쿠팡 전용)</h3>
+        <p style="font-size:12px;color:var(--text2);line-height:1.7;">
+          • <b>직접재료비</b> = 원재료비 (직접 입력)<br>
+          • <b>제조노무비</b> = 직접재료비 × 노무비율<br>
+          • <b>제조경비</b> = 직접재료비 × 경비율<br>
+          • <b>제조원가</b> = 직접재료비 + 제조노무비 + 제조경비<br>
+          • <b>변동비</b> = 쿠팡공급가 × 변동비율<br>
+          • <b>쿠팡공급가</b> = 판매가 × 0.65 ÷ 1.1
+        </p>
+      </div>
+    </div>
+
+    <!-- PRODUCTS -->
+    <div class="section-header">
+      <h2>제품 목록 (쿠팡)</h2>
+      <button class="add-btn" onclick="addProduct('coupang')">＋ 제품 추가</button>
+    </div>
+    <div id="coupang-products"></div>
+
+    <!-- SUMMARY -->
+    <div class="summary-card">
+      <h2>📊 전체 요약</h2>
+      <table id="coupang-summary">
+        <thead>
+          <tr>
+            <th>제품명</th>
+            <th>직접재료비</th>
+            <th>제조원가</th>
+            <th>변동비</th>
+            <th>총원가</th>
+            <th>판매가</th>
+            <th>쿠팡공급가</th>
+            <th>공헌이익(금액)</th>
+            <th>공헌이익율</th>
+            <th>원재료비율</th>
+            <th>총원가율</th>
+          </tr>
+        </thead>
+        <tbody id="coupang-summary-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ===== 초기 데이터 =====
+const initialProducts = {
+  naver: [],
+  coupang: []
+};
+
+let productCounters = { naver: 0, coupang: 0 };
+
+// ===== 계산 로직 =====
+function calculate(channel, data) {
+  const prefix = channel === 'naver' ? 'n' : 'c';
+  const laborRate  = parseFloat(document.getElementById(`${prefix}-labor-rate`).value)  / 100 || 0.0317;
+  const expenseRate = parseFloat(document.getElementById(`${prefix}-expense-rate`).value) / 100 || 0.1689;
+  const rawTarget  = parseFloat(document.getElementById(`${prefix}-raw-target`).value)   / 100 || 0.54;
+  const varTarget  = parseFloat(document.getElementById(`${prefix}-var-target`).value)   / 100 || 0.25;
+
+  const h = parseFloat(data.handkerchief) || 0;
+  const salePrice = parseFloat(data.salePrice) || 0;
+
+  const directMaterial = h;
+  const laborCost   = directMaterial * laborRate;
+  const expenseCost = directMaterial * expenseRate;
+  const mfgCost     = directMaterial + laborCost + expenseCost;
+
+  let supplyPrice;
+  if (channel === 'naver') {
+    supplyPrice = salePrice / 1.1;
+  } else {
+    supplyPrice = salePrice * 0.65 / 1.1;
+  }
+
+  const variableCost = supplyPrice * varTarget;
+  const totalCost    = mfgCost + variableCost;
+  const totalRatio   = supplyPrice > 0 ? totalCost / supplyPrice : 0;
+  const rawRatio     = supplyPrice > 0 ? mfgCost / supplyPrice : 0;
+  const contribution = supplyPrice > 0 ? 1 - totalCost / supplyPrice : 0;
+
+  return {
+    directMaterial, laborCost, expenseCost, mfgCost,
+    variableCost, totalCost, supplyPrice,
+    rawRatio, totalRatio, contribution,
+    rawTarget, varTarget
+  };
+}
+
+// ===== 입력 필수 체크 =====
+function checkRequired(el) {
+  const val = parseFloat(el.value);
+  if (!val || val === 0) {
+    el.classList.add('empty-required');
+  } else {
+    el.classList.remove('empty-required');
+  }
+}
+
+// ===== 포맷 함수 =====
+function fmt(n, dec = 0) {
+  if (!isFinite(n)) return '-';
+  return n.toLocaleString('ko-KR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+
+function pct(n, dec = 1) {
+  if (!isFinite(n)) return '-';
+  return (n * 100).toFixed(dec) + '%';
+}
+
+function ratioClass(val, target) {
+  const diff = val - target;
+  if (Math.abs(diff) <= 0.03) return 'td-good';
+  if (diff < 0) return 'td-good';
+  if (diff < 0.1) return 'td-warn';
+  return 'td-bad';
+}
+
+function badgeClass(val, target) {
+  const diff = val - target;
+  if (Math.abs(diff) <= 0.03) return 'badge badge-ok';
+  if (diff < 0) return 'badge badge-ok';
+  if (diff < 0.1) return 'badge badge-warn';
+  return 'badge badge-bad';
+}
+
+// ===== 카드 렌더 =====
+function renderCard(channel, id, productData) {
+  const container = document.getElementById(`${channel}-products`);
+  const card = document.createElement('div');
+  card.className = 'product-card';
+  card.id = `card-${channel}-${id}`;
+
+  card.innerHTML = `
+    <div class="card-header" onclick="toggleCard('${channel}', ${id})">
+      <span class="card-num">#${id + 1}</span>
+      <input class="card-title-input" type="text" placeholder="제품명 입력..." 
+        value="${productData.name || ''}"
+        oninput="updateProductName('${channel}', ${id}, this.value)"
+        onclick="event.stopPropagation()">
+      <div class="card-badges" id="badges-${channel}-${id}">
+        <span class="badge badge-ratio">계산중...</span>
+      </div>
+      <button class="delete-btn" onclick="deleteProduct('${channel}', ${id}); event.stopPropagation()">✕</button>
+      <span class="chevron open" id="chevron-${channel}-${id}">▼</span>
+    </div>
+    <div class="card-body open" id="body-${channel}-${id}">
+      <div class="card-grid">
+        <div class="card-section">
+          <h4>📦 원가 입력</h4>
+          <div class="input-row">
+            <span class="input-label" style="font-weight:600;color:var(--text)">원재료비 <span class="required-badge">필수</span></span>
+            <div class="input-wrap">
+              <input type="number" id="h-${channel}-${id}" value="0" min="0" oninput="recalcCard('${channel}', ${id}); checkRequired(this)">
+              <span class="unit">원</span>
+            </div>
+          </div>
+          <div class="input-row" style="margin-top:8px; padding-top:10px; border-top: 1px solid var(--border);">
+            <span class="input-label">판매가 <span class="required-badge">필수</span></span>
+            <div class="input-wrap">
+              <input type="number" id="sp-${channel}-${id}" value="0" min="0" oninput="recalcCard('${channel}', ${id}); checkRequired(this)">
+              <span class="unit">원</span>
+            </div>
+          </div>
+        </div>
+        <div class="card-section">
+          <h4>🔢 원가 계산 결과</h4>
+          <div class="input-row">
+            <span class="input-label">직접재료비</span>
+            <div class="input-wrap">
+              <span id="r-dm-${channel}-${id}" style="font-family:JetBrains Mono;font-size:13px;color:var(--text);min-width:110px;text-align:right;">-</span>
+              <span class="unit">원</span>
+            </div>
+          </div>
+          <div class="input-row">
+            <span class="input-label">제조노무비</span>
+            <div class="input-wrap">
+              <span id="r-lc-${channel}-${id}" style="font-family:JetBrains Mono;font-size:13px;color:var(--text2);min-width:110px;text-align:right;">-</span>
+              <span class="unit">원</span>
+            </div>
+          </div>
+          <div class="input-row">
+            <span class="input-label">제조경비</span>
+            <div class="input-wrap">
+              <span id="r-ec-${channel}-${id}" style="font-family:JetBrains Mono;font-size:13px;color:var(--text2);min-width:110px;text-align:right;">-</span>
+              <span class="unit">원</span>
+            </div>
+          </div>
+          <div class="input-row">
+            <span class="input-label" style="font-weight:600;color:var(--text)">제조원가</span>
+            <div class="input-wrap">
+              <span id="r-mc-${channel}-${id}" style="font-family:JetBrains Mono;font-size:13px;font-weight:700;color:var(--accent);min-width:110px;text-align:right;">-</span>
+              <span class="unit">원</span>
+            </div>
+          </div>
+          <div class="input-row">
+            <span class="input-label">변동비</span>
+            <div class="input-wrap">
+              <span id="r-vc-${channel}-${id}" style="font-family:JetBrains Mono;font-size:13px;color:var(--text2);min-width:110px;text-align:right;">-</span>
+              <span class="unit">원</span>
+            </div>
+          </div>
+          <div class="input-row">
+            <span class="input-label" style="font-weight:600;color:var(--text)">총원가</span>
+            <div class="input-wrap">
+              <span id="r-tc-${channel}-${id}" style="font-family:JetBrains Mono;font-size:13px;font-weight:700;color:var(--warn);min-width:110px;text-align:right;">-</span>
+              <span class="unit">원</span>
+            </div>
+          </div>
+          <div class="input-row">
+            <span class="input-label" style="font-weight:600;color:var(--accent2)">공헌이익 (금액)</span>
+            <div class="input-wrap">
+              <span id="r-cia-${channel}-${id}" style="font-family:JetBrains Mono;font-size:13px;font-weight:700;color:var(--accent2);min-width:110px;text-align:right;">-</span>
+              <span class="unit">원</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="results-section">
+        <div class="results-grid">
+          <div class="result-item highlight">
+            <div class="result-label">${channel === 'naver' ? '공급가 (판매가÷1.1)' : '쿠팡공급가 (판매가×0.65÷1.1)'}</div>
+            <div class="result-value" id="r-sp-${channel}-${id}">-</div>
+            <div class="result-sub">원</div>
+          </div>
+          <div class="result-item">
+            <div class="result-label">원재료비율</div>
+            <div class="result-value" id="r-rr-${channel}-${id}">-</div>
+            <div class="result-sub" id="r-rr-tgt-${channel}-${id}">목표: -</div>
+          </div>
+          <div class="result-item">
+            <div class="result-label">총원가율</div>
+            <div class="result-value" id="r-tr-${channel}-${id}">-</div>
+            <div class="result-sub">제조원가+변동비 / 공급가</div>
+          </div>
+          <div class="result-item highlight-green">
+            <div class="result-label">공헌이익율</div>
+            <div class="result-value" id="r-ci-${channel}-${id}">-</div>
+            <div class="result-sub">1 - 총원가율</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  container.appendChild(card);
+
+  // 초기값 세팅 (productData가 있으면 덮어쓰기)
+  const hEl  = document.getElementById(`h-${channel}-${id}`);
+  const spEl = document.getElementById(`sp-${channel}-${id}`);
+  if (hEl)  { hEl.value  = (productData.handkerchief || 0) + (productData.zipper || 0) + (productData.label || 0); checkRequired(hEl); }
+  if (spEl) { spEl.value = productData.salePrice || 0; checkRequired(spEl); }
+
+  recalcCard(channel, id);
+}
+
+// ===== 카드 계산 업데이트 =====
+function recalcCard(channel, id) {
+  const h  = parseFloat(document.getElementById(`h-${channel}-${id}`)?.value) || 0;
+  const sp = parseFloat(document.getElementById(`sp-${channel}-${id}`)?.value) || 0;
+
+  const res = calculate(channel, { handkerchief: h, salePrice: sp });
+
+  const set = (elId, val) => {
+    const el = document.getElementById(elId);
+    if (el) el.textContent = val;
+  };
+
+  set(`r-dm-${channel}-${id}`, fmt(res.directMaterial));
+  set(`r-lc-${channel}-${id}`, fmt(res.laborCost, 2));
+  set(`r-ec-${channel}-${id}`, fmt(res.expenseCost, 2));
+  set(`r-mc-${channel}-${id}`, fmt(res.mfgCost, 2));
+  set(`r-vc-${channel}-${id}`, fmt(res.variableCost, 2));
+  set(`r-tc-${channel}-${id}`, fmt(res.totalCost, 2));
+  set(`r-sp-${channel}-${id}`, fmt(res.supplyPrice, 2));
+  set(`r-rr-${channel}-${id}`, pct(res.rawRatio));
+  set(`r-rr-tgt-${channel}-${id}`, `목표: ${pct(res.rawTarget)}`);
+  set(`r-tr-${channel}-${id}`, pct(res.totalRatio));
+  set(`r-ci-${channel}-${id}`, pct(res.contribution));
+  const contributionAmt = res.supplyPrice - res.totalCost;
+  const ciaEl = document.getElementById(`r-cia-${channel}-${id}`);
+  if (ciaEl) {
+    ciaEl.textContent = fmt(contributionAmt, 0);
+    ciaEl.style.color = contributionAmt >= 0 ? 'var(--accent2)' : 'var(--danger)';
+  }
+
+  // badge update
+  const badges = document.getElementById(`badges-${channel}-${id}`);
+  if (badges) {
+    const cls = badgeClass(res.rawRatio, res.rawTarget);
+    const ciColor = res.contribution >= 0 ? 'badge-ok' : 'badge-bad';
+    badges.innerHTML = `
+      <span class="${cls}">원재료 ${pct(res.rawRatio)} / 목표 ${pct(res.rawTarget)}</span>
+      <span class="badge ${ciColor}">공헌익 ${pct(res.contribution)}</span>
+    `;
+  }
+
+  updateSummary(channel);
+}
+
+function recalcAll(channel) {
+  const container = document.getElementById(`${channel}-products`);
+  if (!container) return;
+  const cards = container.querySelectorAll('.product-card');
+  cards.forEach(card => {
+    const idStr = card.id.replace(`card-${channel}-`, '');
+    recalcCard(channel, parseInt(idStr));
+  });
+}
+
+// ===== 요약 테이블 =====
+function updateSummary(channel) {
+  const tbody = document.getElementById(`${channel}-summary-body`);
+  if (!tbody) return;
+  tbody.innerHTML = '';
+
+  const container = document.getElementById(`${channel}-products`);
+  if (!container) return;
+
+  const cards = container.querySelectorAll('.product-card');
+  cards.forEach(card => {
+    const idStr = card.id.replace(`card-${channel}-`, '');
+    const id = parseInt(idStr);
+
+    const nameEl = card.querySelector('.card-title-input');
+    const name = nameEl ? nameEl.value || '(미입력)' : '(미입력)';
+    const h  = parseFloat(document.getElementById(`h-${channel}-${id}`)?.value) || 0;
+    const sp = parseFloat(document.getElementById(`sp-${channel}-${id}`)?.value) || 0;
+
+    const res = calculate(channel, { handkerchief: h, salePrice: sp });
+    const rrCls = ratioClass(res.rawRatio, res.rawTarget);
+    const ciCls = res.contribution >= 0 ? 'td-good' : 'td-bad';
+    const contributionAmt = Math.round(res.supplyPrice - res.totalCost);
+    const ciAmtCls = contributionAmt >= 0 ? 'td-good' : 'td-bad';
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${name}</td>
+      <td>${fmt(res.directMaterial)}</td>
+      <td>${fmt(res.mfgCost, 0)}</td>
+      <td>${fmt(res.variableCost, 0)}</td>
+      <td>${fmt(res.totalCost, 0)}</td>
+      <td>${fmt(sp)}</td>
+      <td>${fmt(res.supplyPrice, 0)}</td>
+      <td class="${ciAmtCls}">${fmt(contributionAmt)}</td>
+      <td class="${ciCls}">${pct(res.contribution)}</td>
+      <td class="${rrCls}">${pct(res.rawRatio)}</td>
+      <td>${pct(res.totalRatio)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // BEP 연동 목록 갱신
+  if (typeof renderBepProductSelect === 'function') renderBepProductSelect();
+}
+
+// ===== 제품 추가/삭제 =====
+function addProduct(channel) {
+  const id = productCounters[channel]++;
+  renderCard(channel, id, {});
+}
+
+function deleteProduct(channel, id) {
+  const card = document.getElementById(`card-${channel}-${id}`);
+  if (card) {
+    card.style.transition = 'opacity 0.2s, transform 0.2s';
+    card.style.opacity = '0';
+    card.style.transform = 'translateX(20px)';
+    setTimeout(() => {
+      card.remove();
+      updateSummary(channel);
+    }, 200);
+  }
+}
+
+function updateProductName(channel, id, name) {
+  updateSummary(channel);
+}
+
+function toggleCard(channel, id) {
+  const body = document.getElementById(`body-${channel}-${id}`);
+  const chevron = document.getElementById(`chevron-${channel}-${id}`);
+  if (body) body.classList.toggle('open');
+  if (chevron) chevron.classList.toggle('open');
+}
+
+// ===== 탭 전환 =====
+function switchTab(tab) {
+  document.querySelectorAll('#panel-naver, #panel-coupang').forEach(p => p.classList.remove('active'));
+  document.getElementById(`panel-${tab}`).classList.add('active');
+
+  document.querySelectorAll('.tab').forEach(t => {
+    t.classList.remove('active-naver', 'active-coupang');
+  });
+  const tabs = document.querySelectorAll('.tab');
+  if (tab === 'naver') tabs[0].classList.add('active-naver');
+  else tabs[1].classList.add('active-coupang');
+}
+
+// ===== 초기 로드 =====
+window.onload = () => {
+  initialProducts.naver.forEach((p, i) => {
+    productCounters.naver = i;
+    renderCard('naver', i, p);
+    productCounters.naver = i + 1;
+  });
+
+  initialProducts.coupang.forEach((p, i) => {
+    productCounters.coupang = i;
+    renderCard('coupang', i, p);
+    productCounters.coupang = i + 1;
+  });
+};
+
+// ===== BEP 연동 =====
+function getProductListForBep() {
+  const list = [];
+  ['naver', 'coupang'].forEach(ch => {
+    const container = document.getElementById(`${ch}-products`);
+    if (!container) return;
+    container.querySelectorAll('.product-card').forEach(card => {
+      const idStr = card.id.replace(`card-${ch}-`, '');
+      const id = parseInt(idStr);
+      const nameEl = card.querySelector('.card-title-input');
+      const name = (nameEl?.value || '(미입력)').trim();
+      const h  = parseFloat(document.getElementById(`h-${ch}-${id}`)?.value) || 0;
+      const sp = parseFloat(document.getElementById(`sp-${ch}-${id}`)?.value) || 0;
+      const res = calculate(ch, { handkerchief: h, salePrice: sp });
+      const contributionAmt = Math.round(res.supplyPrice - res.totalCost);
+      const mfgCost = Math.round(res.mfgCost);
+      list.push({
+        key: `${ch}-${id}`,
+        channel: ch,
+        name: `[${ch === 'naver' ? '네이버' : '쿠팡'}] ${name}`,
+        contributionAmt,
+        mfgCost,
+        salePrice: sp
+      });
+    });
+  });
+  return list;
+}
+
+function renderBepProductSelect() {
+  const list = getProductListForBep();
+  const sel = document.getElementById('bep-product-select');
+  if (!sel) return;
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">── 제품 선택 (공헌이익 자동 입력) ──</option>';
+  list.forEach(p => {
+    const opt = document.createElement('option');
+    opt.value = p.key;
+    opt.textContent = `${p.name}  |  공헌이익 ${p.contributionAmt.toLocaleString()}원`;
+    opt.dataset.ci = p.contributionAmt;
+    opt.dataset.cost = p.mfgCost;
+    sel.appendChild(opt);
+  });
+  if (prev) sel.value = prev;
+}
+
+function onBepProductSelect() {
+  const sel = document.getElementById('bep-product-select');
+  const opt = sel.options[sel.selectedIndex];
+  if (!opt || !opt.dataset.ci) return;
+  const ci   = parseInt(opt.dataset.ci)   || 0;
+  const cost = parseInt(opt.dataset.cost) || 0;
+  document.getElementById('sl-margin').value = ci > 0 ? ci : '';
+  document.getElementById('sl-cost').value   = cost > 0 ? cost : '';
+  bepState.margin = ci > 0 ? ci : bepState.margin;
+  bepState.cost   = cost > 0 ? cost : bepState.cost;
+  if (typeof bepCheckRequired === 'function') {
+    bepCheckRequired(document.getElementById('sl-margin'));
+    bepCheckRequired(document.getElementById('sl-cost'));
+  }
+  bepRecalc();
+
+  // 연동 배지 표시
+  const badge = document.getElementById('bep-linked-badge');
+  if (badge) {
+    badge.textContent = `✓ ${opt.text.split('|')[0].trim()} 연동됨`;
+    badge.style.display = 'inline-flex';
+  }
+}
+</script>
+
+<!-- ===================== BEP / ROI 섹션 ===================== -->
+<style>
+/* BEP 전용 CSS (원가산정표와 색상 공유, Space Mono 폰트 추가) */
+.bep-section {
+  background: #07070f;
+  border-top: 2px solid #2a2f40;
+  position: relative;
+  z-index: 1;
+}
+.bep-section::before {
+  content:'';
+  position:absolute; inset:0;
+  background:
+    radial-gradient(ellipse 60% 40% at 15% 20%, rgba(124,92,252,0.06) 0%, transparent 55%),
+    radial-gradient(ellipse 50% 35% at 85% 80%, rgba(0,229,176,0.04) 0%, transparent 55%);
+  pointer-events:none;
+}
+.bep-section::after {
+  content:'';
+  position:absolute; inset:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+  background-size:50px 50px;
+  pointer-events:none;
+}
+.bep-inner { position:relative; z-index:1; }
+
+.bep-header {
+  padding: 28px 40px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+}
+.bep-header-left { display:flex; align-items:center; gap:14px; }
+.bep-dot {
+  width:10px; height:10px; border-radius:50%;
+  background: #00e5b0;
+  box-shadow: 0 0 10px #00e5b0;
+  animation: bpulse 2s infinite;
+}
+@keyframes bpulse { 0%,100%{opacity:1;transform:scale(1);} 50%{opacity:0.5;transform:scale(1.3);} }
+.bep-title { font-family:'JetBrains Mono',monospace; font-size:13px; letter-spacing:0.12em; color:#8888aa; }
+.bep-badge {
+  padding:4px 14px;
+  background:rgba(0,229,176,0.1); border:1px solid rgba(0,229,176,0.25);
+  border-radius:100px;
+  font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:0.12em; color:#00e5b0;
+}
+#bep-linked-badge {
+  display:none;
+  padding:4px 14px;
+  background:rgba(79,142,247,0.12); border:1px solid rgba(79,142,247,0.3);
+  border-radius:100px;
+  font-size:11px; color:#4f8ef7;
+  font-family:'JetBrains Mono',monospace;
+}
+
+.bep-wrap {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+}
+
+/* SIDEBAR */
+.bep-sidebar {
+  border-right: 1px solid rgba(255,255,255,0.07);
+  padding: 24px 20px;
+  background: rgba(10,10,20,0.4);
+}
+.bep-product-select-wrap {
+  margin-bottom: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+}
+.bep-product-select-wrap label {
+  display: block;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: #55556a;
+  margin-bottom: 8px;
+  font-family: 'JetBrains Mono', monospace;
+}
+#bep-product-select {
+  width: 100%;
+  background: #151523;
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 10px;
+  padding: 9px 12px;
+  color: #eeeef8;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 12px;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+#bep-product-select:focus { border-color: rgba(0,229,176,0.45); }
+
+.bep-sb-section { margin-bottom: 24px; }
+.bep-sb-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; letter-spacing: 0.25em; text-transform: uppercase;
+  color: #55556a; margin-bottom: 14px; padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+}
+.bep-input-group { margin-bottom: 14px; }
+.bep-input-label {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 12px; color: #8888aa; margin-bottom: 7px;
+}
+.bep-input-label span { font-family:'JetBrains Mono',monospace; font-size:10px; color:#55556a; }
+.bep-input-wrap {
+  display: flex; align-items: center;
+  background: #151523; border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 10px; overflow: hidden;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.bep-input-wrap:focus-within {
+  border-color: rgba(0,229,176,0.4);
+  box-shadow: 0 0 0 3px rgba(0,229,176,0.06);
+}
+.bep-input-wrap .bep-unit {
+  padding: 0 10px; font-size:11px; color:#55556a;
+  background:rgba(255,255,255,0.03); border-left:1px solid rgba(255,255,255,0.07);
+  height:100%; display:flex; align-items:center; white-space:nowrap; user-select:none;
+}
+.bep-num {
+  background:transparent; border:none; padding:9px 12px;
+  font-family:'JetBrains Mono',monospace; font-size:13px; font-weight:700;
+  color:#eeeef8; width:100%; outline:none; text-align:right;
+}
+.bep-num::-webkit-outer-spin-button,.bep-num::-webkit-inner-spin-button{-webkit-appearance:none;}
+.bep-num[type=number]{-moz-appearance:textfield;}
+.bep-reset-btn {
+  width:100%; padding:9px; background:#151523;
+  border:1px solid rgba(255,255,255,0.12); border-radius:10px;
+  color:#8888aa; font-size:12px; cursor:pointer;
+  transition:all 0.2s; font-family:'Noto Sans KR',sans-serif; margin-top:4px;
+}
+.bep-reset-btn:hover { border-color:#00e5b0; color:#00e5b0; background:rgba(0,229,176,0.08); }
+
+/* CONTENT */
+.bep-content { padding: 24px; overflow-x:auto; }
+
+/* KPI */
+.bep-kpi-row {
+  display: grid; grid-template-columns: repeat(4,1fr); gap:12px; margin-bottom:20px;
+}
+.bep-kpi {
+  background:#0f0f1a; border:1px solid rgba(255,255,255,0.07);
+  border-radius:13px; padding:18px 16px; position:relative; overflow:hidden;
+  transition: border-color 0.2s, transform 0.2s;
+}
+.bep-kpi:hover { transform:translateY(-2px); border-color:rgba(255,255,255,0.12); }
+.bep-kpi::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; }
+.bep-kpi.g::before{background:linear-gradient(90deg,#00e5b0,transparent);}
+.bep-kpi.p::before{background:linear-gradient(90deg,#7c5cfc,transparent);}
+.bep-kpi.o::before{background:linear-gradient(90deg,#ff6b35,transparent);}
+.bep-kpi.y::before{background:linear-gradient(90deg,#ffd32a,transparent);}
+.bep-kpi-lbl { font-size:11px; color:#55556a; margin-bottom:10px; }
+.bep-kpi-val {
+  font-family:'JetBrains Mono',monospace; font-size:24px; font-weight:700;
+  line-height:1; margin-bottom:4px; transition:color 0.4s;
+}
+.bep-kpi.g .bep-kpi-val{color:#00e5b0;} .bep-kpi.p .bep-kpi-val{color:#7c5cfc;}
+.bep-kpi.o .bep-kpi-val{color:#ff6b35;} .bep-kpi.y .bep-kpi-val{color:#ffd32a;}
+.bep-kpi-sub { font-size:10px; color:#55556a; }
+
+/* scenario */
+.bep-sc-row { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:20px; }
+.bep-sc {
+  background:#0f0f1a; border:1px solid rgba(255,255,255,0.07);
+  border-top-width:2px; border-radius:13px; padding:18px; transition:transform 0.2s;
+}
+.bep-sc:hover { transform:translateY(-2px); }
+.bep-sc-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+.bep-sc-name { font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:0.2em; color:#55556a; }
+.bep-sc-status {
+  font-size:10px; padding:3px 8px; border-radius:100px;
+  font-family:'JetBrains Mono',monospace; font-weight:700;
+}
+.bep-sc-status.ok{background:rgba(0,229,176,0.12);color:#00e5b0;}
+.bep-sc-status.warn{background:rgba(255,211,42,0.1);color:#ffd32a;}
+.bep-sc-status.bad{background:rgba(255,71,87,0.1);color:#ff4757;}
+.bep-sc-vol {
+  font-size:32px; font-weight:900; letter-spacing:-0.03em;
+  line-height:1; margin-bottom:2px;
+}
+.bep-sc-vunit { font-size:11px; color:#55556a; margin-bottom:14px; }
+.bep-sc-div { height:1px; background:rgba(255,255,255,0.07); margin:12px 0; }
+.bep-sc-stat { display:flex; justify-content:space-between; font-size:11px; margin-bottom:7px; }
+.bep-sc-stat .sl { color:#55556a; } .bep-sc-stat .sv { font-family:'JetBrains Mono',monospace; font-weight:700; }
+.bep-roi-chip {
+  display:inline-flex; align-items:center; padding:4px 10px; border-radius:100px;
+  font-family:'JetBrains Mono',monospace; font-size:13px; font-weight:700; margin-top:6px;
+}
+
+/* two-col & panels */
+.bep-two { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:18px; }
+.bep-one { margin-bottom:18px; }
+.bep-panel {
+  background:#0f0f1a; border:1px solid rgba(255,255,255,0.07);
+  border-radius:13px; overflow:hidden;
+}
+.bep-panel-head {
+  padding:14px 18px; border-bottom:1px solid rgba(255,255,255,0.07);
+  display:flex; justify-content:space-between; align-items:center;
+}
+.bep-panel-head h3 { font-size:13px; font-weight:600; }
+.bep-ptag {
+  font-family:'JetBrains Mono',monospace; font-size:9px; padding:3px 8px;
+  border-radius:100px; letter-spacing:0.1em;
+}
+.bep-ptag.g{background:rgba(0,229,176,0.1);color:#00e5b0;}
+.bep-ptag.p{background:rgba(124,92,252,0.1);color:#7c5cfc;}
+.bep-ptag.o{background:rgba(255,107,53,0.1);color:#ff6b35;}
+.bep-panel-body { padding:18px; }
+
+/* bar chart */
+.bep-bars { display:flex; flex-direction:column; gap:11px; }
+.bep-bar-item { display:grid; grid-template-columns:90px 1fr 80px; gap:10px; align-items:center; }
+.bep-bar-lbl { font-size:11px; color:#8888aa; text-align:right; }
+.bep-bar-track { background:rgba(255,255,255,0.04); border-radius:4px; height:24px; position:relative; overflow:hidden; }
+.bep-bar-fill { height:100%; border-radius:4px; transition:width 0.8s cubic-bezier(0.23,1,0.32,1); }
+.bep-bar-val { font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:700; }
+
+/* inv */
+.bep-inv-rows { display:flex; flex-direction:column; gap:8px; }
+.bep-inv-row {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:10px 13px; background:#151523; border-radius:9px; font-size:12px;
+}
+.bep-inv-row .il { color:#8888aa; } .bep-inv-row .iv { font-family:'JetBrains Mono',monospace; font-weight:700; }
+.bep-inv-row.total { border:1px solid rgba(0,229,176,0.2); background:rgba(0,229,176,0.04); }
+.bep-inv-row.total .il { color:#00e5b0; font-weight:600; } .bep-inv-row.total .iv { color:#00e5b0; font-size:14px; }
+
+/* cf table */
+.bep-cf-table { width:100%; border-collapse:collapse; }
+.bep-cf-table th {
+  padding:8px 10px; text-align:right;
+  font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:0.12em; text-transform:uppercase;
+  color:#55556a; font-weight:400; background:rgba(255,255,255,0.02);
+}
+.bep-cf-table th:first-child { text-align:center; }
+.bep-cf-table td {
+  padding:9px 10px; text-align:right;
+  font-family:'JetBrains Mono',monospace; font-size:11px;
+  border-top:1px solid rgba(255,255,255,0.05); color:#8888aa;
+}
+.bep-cf-table td:first-child { text-align:center; color:#55556a; font-weight:700; }
+.bep-cf-table tr.bep-row td { border-top:1px solid rgba(0,229,176,0.2); background:rgba(0,229,176,0.03); }
+.bep-cf-table tr.bep-row td.cum { color:#00e5b0; font-weight:700; }
+.np{color:#00e5b0;} .nn{color:#ff4757;} 
+
+/* strat */
+.bep-strat { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.bep-strat-box { padding:16px; background:#151523; border-radius:11px; border:1px solid rgba(255,255,255,0.07); }
+.bep-strat-box h4 { font-size:13px; font-weight:700; margin-bottom:10px; }
+.bep-ss { display:flex; justify-content:space-between; font-size:11px; padding:7px 0; border-bottom:1px solid rgba(255,255,255,0.05); }
+.bep-ss:last-of-type { border-bottom:none; }
+.bep-ss .sl { color:#55556a; } .bep-ss .sv { font-family:'JetBrains Mono',monospace; font-weight:700; }
+.bep-snote { margin-top:10px; padding:8px; border-radius:7px; font-size:11px; text-align:center; font-weight:600; }
+.bep-snote.lim{background:rgba(255,107,53,0.1);color:#ff6b35;}
+.bep-snote.unl{background:rgba(0,229,176,0.1);color:#00e5b0;}
+
+.bep-num.empty-required {
+  border: 1px solid rgba(255,179,71,0.5) !important;
+  background: rgba(255,179,71,0.04) !important;
+}
+.bep-num.empty-required:focus {
+  border-color: #ffb347 !important;
+  box-shadow: 0 0 0 3px rgba(255,179,71,0.1) !important;
+}
+.bep-required-badge {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(255,179,71,0.15);
+  color: #ffb347;
+  border: 1px solid rgba(255,179,71,0.3);
+  letter-spacing: 0.5px;
+  margin-left: 6px;
+}
+  .bep-sidebar{border-right:none;border-bottom:1px solid rgba(255,255,255,0.07);}
+  .bep-kpi-row{grid-template-columns:repeat(2,1fr);}
+  .bep-sc-row{grid-template-columns:1fr;}
+  .bep-two{grid-template-columns:1fr;}
+  .bep-strat{grid-template-columns:1fr;}
+  .bep-header{flex-direction:column;gap:12px;align-items:flex-start;}
+}
+</style>
+
+<div class="bep-section">
+<div class="bep-inner">
+
+  <!-- BEP 헤더 -->
+  <div class="bep-header">
+    <div class="bep-header-left">
+      <div class="bep-dot"></div>
+      <span class="bep-title">BEP / ROI SIMULATOR</span>
+      <span id="bep-linked-badge"></span>
+    </div>
+    <div class="bep-badge">손익분기점 · 투자회수 분석</div>
+  </div>
+
+  <div class="bep-wrap">
+
+    <!-- BEP 사이드바 -->
+    <aside class="bep-sidebar">
+
+      <!-- 제품 연동 선택 -->
+      <div class="bep-product-select-wrap">
+        <label>🔗 원가산정표 제품 연동</label>
+        <select id="bep-product-select" onchange="onBepProductSelect()">
+          <option value="">── 제품 선택 (공헌이익 자동 입력) ──</option>
+        </select>
+      </div>
+
+      <div class="bep-sb-section">
+        <div class="bep-sb-label">📦 생산 설정</div>
+        <div class="bep-input-group">
+          <div class="bep-input-label">MOQ <span class="bep-required-badge">필수</span></div>
+          <div class="bep-input-wrap">
+            <input type="number" class="bep-num empty-required" id="sl-moq" value="0" min="1">
+            <span class="bep-unit">개</span>
+          </div>
+        </div>
+        <div class="bep-input-group">
+          <div class="bep-input-label">제조원가 <span class="bep-required-badge">필수</span></div>
+          <div class="bep-input-wrap">
+            <input type="number" class="bep-num empty-required" id="sl-cost" value="0" min="0">
+            <span class="bep-unit">원</span>
+          </div>
+        </div>
+        <div class="bep-input-group">
+          <div class="bep-input-label">단위당 공헌이익 <span class="bep-required-badge">필수</span></div>
+          <div class="bep-input-wrap" style="border-color:rgba(0,229,176,0.3);">
+            <input type="number" class="bep-num empty-required" id="sl-margin" value="0" min="1" style="color:#00e5b0;">
+            <span class="bep-unit">원</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bep-sb-section">
+        <div class="bep-sb-label">🏗 초기 고정투자</div>
+        <div class="bep-input-group">
+          <div class="bep-input-label">금형비</div>
+          <div class="bep-input-wrap">
+            <input type="number" class="bep-num" id="sl-mold" value="0" min="0">
+            <span class="bep-unit">원</span>
+          </div>
+        </div>
+        <div class="bep-input-group">
+          <div class="bep-input-label">인증비</div>
+          <div class="bep-input-wrap">
+            <input type="number" class="bep-num" id="sl-cert" value="0" min="0">
+            <span class="bep-unit">원</span>
+          </div>
+        </div>
+        <div class="bep-input-group">
+          <div class="bep-input-label">기타 초기비용</div>
+          <div class="bep-input-wrap">
+            <input type="number" class="bep-num" id="sl-other" value="0" min="0">
+            <span class="bep-unit">원</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bep-sb-section">
+        <div class="bep-sb-label">📊 판매 시나리오 (개/월)</div>
+        <div class="bep-input-group">
+          <div class="bep-input-label">느린 성장 <span class="bep-required-badge">필수</span></div>
+          <div class="bep-input-wrap">
+            <input type="number" class="bep-num empty-required" id="sl-slow" value="0" min="1">
+            <span class="bep-unit">개/월</span>
+          </div>
+        </div>
+        <div class="bep-input-group">
+          <div class="bep-input-label">중간 성장 <span class="bep-required-badge">필수</span></div>
+          <div class="bep-input-wrap">
+            <input type="number" class="bep-num empty-required" id="sl-mid" value="0" min="1">
+            <span class="bep-unit">개/월</span>
+          </div>
+        </div>
+        <div class="bep-input-group">
+          <div class="bep-input-label">빠른 성장 <span class="bep-required-badge">필수</span></div>
+          <div class="bep-input-wrap">
+            <input type="number" class="bep-num empty-required" id="sl-fast" value="0" min="1">
+            <span class="bep-unit">개/월</span>
+          </div>
+        </div>
+      </div>
+
+      <button class="bep-reset-btn" onclick="bepResetAll()">↺ 기본값 초기화</button>
+    </aside>
+
+    <!-- BEP 콘텐츠 -->
+    <main class="bep-content">
+
+      <!-- KPI -->
+      <div class="bep-kpi-row">
+        <div class="bep-kpi g">
+          <div class="bep-kpi-lbl">🎯 총 BEP 수량</div>
+          <div class="bep-kpi-val" id="bep-kpi-bep">-</div>
+          <div class="bep-kpi-sub">전체 투자 회수 판매량</div>
+        </div>
+        <div class="bep-kpi p">
+          <div class="bep-kpi-lbl">💰 총 초기투자</div>
+          <div class="bep-kpi-val" id="bep-kpi-invest">-</div>
+          <div class="bep-kpi-sub">고정투자 + 재고 선투자</div>
+        </div>
+        <div class="bep-kpi o">
+          <div class="bep-kpi-lbl">🏭 재고 선투자</div>
+          <div class="bep-kpi-val" id="bep-kpi-stock">-</div>
+          <div class="bep-kpi-sub" id="bep-kpi-stock-sub">MOQ × 제조원가</div>
+        </div>
+        <div class="bep-kpi y">
+          <div class="bep-kpi-lbl">📈 단위당 공헌이익</div>
+          <div class="bep-kpi-val" id="bep-kpi-margin">-</div>
+          <div class="bep-kpi-sub">판매 1개당 회수금액</div>
+        </div>
+      </div>
+
+      <!-- 시나리오 -->
+      <div class="bep-sc-row">
+        <div class="bep-sc" id="bsc-slow">
+          <div class="bep-sc-head"><span class="bep-sc-name">SLOW</span><span class="bep-sc-status" id="bsc-slow-status">-</span></div>
+          <div class="bep-sc-vol" id="bsc-slow-vol">100</div>
+          <div class="bep-sc-vunit">개/월 판매 시</div>
+          <div class="bep-sc-div"></div>
+          <div class="bep-sc-stat"><span class="sl">BEP 도달</span><span class="sv" id="bss-slow-bep">-</span></div>
+          <div class="bep-sc-stat"><span class="sl">12개월 판매량</span><span class="sv" id="bss-slow-annual">-</span></div>
+          <div class="bep-sc-stat"><span class="sl">12개월 마진합계</span><span class="sv" id="bss-slow-margin">-</span></div>
+          <div class="bep-sc-stat"><span class="sl">12개월 손익</span><span class="sv" id="bss-slow-profit">-</span></div>
+          <div><div class="bep-roi-chip" id="bss-slow-roi">-</div></div>
+        </div>
+        <div class="bep-sc" id="bsc-mid">
+          <div class="bep-sc-head"><span class="bep-sc-name">MID</span><span class="bep-sc-status" id="bsc-mid-status">-</span></div>
+          <div class="bep-sc-vol" id="bsc-mid-vol">500</div>
+          <div class="bep-sc-vunit">개/월 판매 시</div>
+          <div class="bep-sc-div"></div>
+          <div class="bep-sc-stat"><span class="sl">BEP 도달</span><span class="sv" id="bss-mid-bep">-</span></div>
+          <div class="bep-sc-stat"><span class="sl">12개월 판매량</span><span class="sv" id="bss-mid-annual">-</span></div>
+          <div class="bep-sc-stat"><span class="sl">12개월 마진합계</span><span class="sv" id="bss-mid-margin">-</span></div>
+          <div class="bep-sc-stat"><span class="sl">12개월 손익</span><span class="sv" id="bss-mid-profit">-</span></div>
+          <div><div class="bep-roi-chip" id="bss-mid-roi">-</div></div>
+        </div>
+        <div class="bep-sc" id="bsc-fast">
+          <div class="bep-sc-head"><span class="bep-sc-name">FAST</span><span class="bep-sc-status" id="bsc-fast-status">-</span></div>
+          <div class="bep-sc-vol" id="bsc-fast-vol">1000</div>
+          <div class="bep-sc-vunit">개/월 판매 시</div>
+          <div class="bep-sc-div"></div>
+          <div class="bep-sc-stat"><span class="sl">BEP 도달</span><span class="sv" id="bss-fast-bep">-</span></div>
+          <div class="bep-sc-stat"><span class="sl">12개월 판매량</span><span class="sv" id="bss-fast-annual">-</span></div>
+          <div class="bep-sc-stat"><span class="sl">12개월 마진합계</span><span class="sv" id="bss-fast-margin">-</span></div>
+          <div class="bep-sc-stat"><span class="sl">12개월 손익</span><span class="sv" id="bss-fast-profit">-</span></div>
+          <div><div class="bep-roi-chip" id="bss-fast-roi">-</div></div>
+        </div>
+      </div>
+
+      <!-- ROI 바 + 투자내역 -->
+      <div class="bep-two">
+        <div class="bep-panel">
+          <div class="bep-panel-head"><h3>📊 12개월 ROI 비교</h3><span class="bep-ptag p">반복생산 기준</span></div>
+          <div class="bep-panel-body">
+            <div class="bep-bars">
+              <div class="bep-bar-item">
+                <span class="bep-bar-lbl" id="bbar-slow-lbl">100개/월</span>
+                <div class="bep-bar-track"><div class="bep-bar-fill" id="bbar-slow-fill" style="width:0%"></div></div>
+                <span class="bep-bar-val" id="bbar-slow-val">-</span>
+              </div>
+              <div class="bep-bar-item">
+                <span class="bep-bar-lbl" id="bbar-mid-lbl">500개/월</span>
+                <div class="bep-bar-track"><div class="bep-bar-fill" id="bbar-mid-fill" style="width:0%"></div></div>
+                <span class="bep-bar-val" id="bbar-mid-val">-</span>
+              </div>
+              <div class="bep-bar-item">
+                <span class="bep-bar-lbl" id="bbar-fast-lbl">1,000개/월</span>
+                <div class="bep-bar-track"><div class="bep-bar-fill" id="bbar-fast-fill" style="width:0%"></div></div>
+                <span class="bep-bar-val" id="bbar-fast-val">-</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="bep-panel">
+          <div class="bep-panel-head"><h3>💵 초기투자 구성</h3><span class="bep-ptag g">분해 내역</span></div>
+          <div class="bep-panel-body">
+            <div class="bep-inv-rows">
+              <div class="bep-inv-row"><span class="il">금형비</span><span class="iv" id="binv-mold">-</span></div>
+              <div class="bep-inv-row"><span class="il">인증비</span><span class="iv" id="binv-cert">-</span></div>
+              <div class="bep-inv-row"><span class="il">기타 초기비용</span><span class="iv" id="binv-other">-</span></div>
+              <div class="bep-inv-row"><span class="il">재고 선투자 (MOQ × 원가)</span><span class="iv" id="binv-stock">-</span></div>
+              <div class="bep-inv-row total"><span class="il">총 선투자</span><span class="iv" id="binv-total">-</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 전략 비교 -->
+      <div class="bep-one bep-panel">
+        <div class="bep-panel-head">
+          <h3>🔄 생산전략 비교 — 중간 시나리오 기준</h3>
+          <span class="bep-ptag g">전략 비교</span>
+        </div>
+        <div class="bep-panel-body">
+          <div class="bep-strat">
+            <div class="bep-strat-box">
+              <h4>① MOQ 1회만 생산</h4>
+              <div class="bep-ss"><span class="sl">최대 판매량</span><span class="sv" id="bst1-max">-</span></div>
+              <div class="bep-ss"><span class="sl">총 마진</span><span class="sv" id="bst1-margin">-</span></div>
+              <div class="bep-ss"><span class="sl">초기투자</span><span class="sv" id="bst1-invest">-</span></div>
+              <div class="bep-ss"><span class="sl">완판 시 순이익</span><span class="sv" id="bst1-profit">-</span></div>
+              <div class="bep-ss"><span class="sl">완판 ROI</span><span class="sv" id="bst1-roi">-</span></div>
+              <div class="bep-snote lim">최대 수익 고정 · 재고 소진 후 종료</div>
+            </div>
+            <div class="bep-strat-box">
+              <h4>② 판매량에 맞춰 반복 생산</h4>
+              <div class="bep-ss"><span class="sl">BEP 도달 후</span><span class="sv">마진 무제한 확장</span></div>
+              <div class="bep-ss"><span class="sl">추가 재고투자 시점</span><span class="sv" id="bst2-restock">-</span></div>
+              <div class="bep-ss"><span class="sl">추가 재고비용</span><span class="sv" id="bst2-cost">-</span></div>
+              <div class="bep-ss"><span class="sl">실질 BEP 회수</span><span class="sv" id="bst2-bep">-</span></div>
+              <div class="bep-ss"><span class="sl">12개월 순이익</span><span class="sv" id="bst2-profit">-</span></div>
+              <div class="bep-snote unl">현금흐름 확보 후 이론상 무제한 성장</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+</div>
+
+<script>
+// ===== BEP 전용 State & Logic =====
+const bepState = {
+  moq:0, cost:0, margin:0,
+  mold:0, cert:0, other:0,
+  slow:0, mid:0, fast:0
+};
+const bepDefaults = { ...bepState };
+
+const bfmt   = n => Math.round(n).toLocaleString('ko-KR');
+const bfmtW  = n => {
+  const a = Math.abs(n);
+  if (a>=100000000) return (n/100000000).toFixed(1)+'억원';
+  if (a>=10000)     return Math.round(n/10000)+'만원';
+  return bfmt(n)+'원';
+};
+const bfmtWF = n => bfmt(n)+'원';
+
+function bepBindInput(id, key) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener('input', () => {
+    const v = parseFloat(el.value);
+    if (!isNaN(v) && v >= 0) { bepState[key] = v; bepRecalc(); }
+    bepCheckRequired(el);
+  });
+}
+
+function bepCheckRequired(el) {
+  const val = parseFloat(el.value);
+  if (!val || val <= 0) el.classList.add('empty-required');
+  else el.classList.remove('empty-required');
+}
+bepBindInput('sl-moq','moq'); bepBindInput('sl-cost','cost'); bepBindInput('sl-margin','margin');
+bepBindInput('sl-mold','mold'); bepBindInput('sl-cert','cert'); bepBindInput('sl-other','other');
+bepBindInput('sl-slow','slow'); bepBindInput('sl-mid','mid'); bepBindInput('sl-fast','fast');
+
+function bepResetAll() {
+  const zeros = { moq:0, cost:0, margin:0, mold:0, cert:0, other:0, slow:0, mid:0, fast:0 };
+  Object.assign(bepState, zeros);
+  ['moq','cost','margin','mold','cert','other','slow','mid','fast'].forEach(k => {
+    const el = document.getElementById('sl-'+k);
+    if (el) { el.value = 0; bepCheckRequired(el); }
+  });
+  document.getElementById('bep-product-select').value = '';
+  const badge = document.getElementById('bep-linked-badge');
+  if (badge) badge.style.display='none';
+  bepRecalc();
+}
+
+function bCalc(vol) {
+  const { moq,cost,margin,mold,cert,other } = bepState;
+  const fixedInvest = mold+cert+other;
+  const stockInvest = moq*cost;
+  const totalInvest = fixedInvest+stockInvest;
+  const bepQty      = margin > 0 ? Math.ceil(totalInvest/margin) : Infinity;
+  const bepMonths   = bepQty/vol;
+  const annual      = vol*12;
+  const annualMargin= annual*margin;
+  const annualProfit= annualMargin-totalInvest;
+  const roi         = totalInvest > 0 ? (annualProfit/totalInvest)*100 : 0;
+  return { fixedInvest,stockInvest,totalInvest,bepQty,bepMonths,annual,annualMargin,annualProfit,roi };
+}
+
+function bCashflow(vol) {
+  const { moq,cost,margin,mold,cert,other } = bepState;
+  const fixedInvest = mold+cert+other;
+  const stockInvest = moq*cost;
+  let inv = moq, cash = -(fixedInvest+stockInvest);
+  const rows = [{ month:0, sales:0, marginInc:0, restock:-(fixedInvest+stockInvest), net:-(fixedInvest+stockInvest), cum:-(fixedInvest+stockInvest) }];
+  for (let m=1; m<=12; m++) {
+    let sold = Math.min(vol, inv);
+    if (sold===0 && inv===0) { inv=moq; cash-=moq*cost; }
+    const actualSold = Math.min(vol, inv);
+    inv -= actualSold;
+    const marginInc = actualSold*margin;
+    let restock=0;
+    if (inv < vol && inv < moq*0.2) { restock=moq*cost; inv+=moq; }
+    const net = marginInc-restock;
+    cash += net;
+    rows.push({ month:m, sales:actualSold, marginInc, restock, net, cum:cash });
+  }
+  return rows;
+}
+
+function bSEl(id, text) { const e=document.getElementById(id); if(e) e.textContent=text; }
+
+function bRenderSc(prefix, vol) {
+  const r = bCalc(vol);
+  const bepStr = r.bepMonths <= 120
+    ? (Number.isInteger(r.bepMonths) ? r.bepMonths : r.bepMonths.toFixed(1))+'개월'
+    : '12개월 초과';
+  const isProfit = r.annualProfit >= 0;
+
+  bSEl(`bsc-${prefix}-vol`, bfmt(vol));
+  bSEl(`bss-${prefix}-bep`, bepStr);
+  bSEl(`bss-${prefix}-annual`, bfmt(r.annual)+'개');
+  bSEl(`bss-${prefix}-margin`, bfmtW(r.annualMargin));
+
+  const pEl = document.getElementById(`bss-${prefix}-profit`);
+  if (pEl) { pEl.textContent=(isProfit?'+':'')+bfmtW(r.annualProfit); pEl.style.color=isProfit?'#00e5b0':'#ff4757'; }
+
+  const roiEl   = document.getElementById(`bss-${prefix}-roi`);
+  const stEl    = document.getElementById(`bsc-${prefix}-status`);
+  const cardEl  = document.getElementById(`bsc-${prefix}`);
+  const roiPct  = Math.round(r.roi);
+
+  if (r.roi > 100) {
+    roiEl.textContent='ROI '+roiPct+'%'; roiEl.style.cssText='background:rgba(0,229,176,0.1);color:#00e5b0';
+    stEl.textContent='우수'; stEl.className='bep-sc-status ok';
+    document.getElementById(`bsc-${prefix}-vol`).style.color='#00e5b0';
+    cardEl.style.borderTopColor='#00e5b0';
+  } else if (r.roi >= 0) {
+    roiEl.textContent='ROI '+roiPct+'%'; roiEl.style.cssText='background:rgba(255,211,42,0.1);color:#ffd32a';
+    stEl.textContent='보통'; stEl.className='bep-sc-status warn';
+    document.getElementById(`bsc-${prefix}-vol`).style.color='#ffd32a';
+    cardEl.style.borderTopColor='#ffd32a';
+  } else {
+    roiEl.textContent='ROI '+roiPct+'%'; roiEl.style.cssText='background:rgba(255,71,87,0.1);color:#ff4757';
+    stEl.textContent='주의'; stEl.className='bep-sc-status bad';
+    document.getElementById(`bsc-${prefix}-vol`).style.color='#ff4757';
+    cardEl.style.borderTopColor='#ff4757';
+  }
+  return r;
+}
+
+function bRenderBars(rS, rM, rF) {
+  const maxR = Math.max(...[rS.roi,rM.roi,rF.roi].map(Math.abs), 1);
+  [['slow',rS,bepState.slow],['mid',rM,bepState.mid],['fast',rF,bepState.fast]].forEach(([p,r,vol]) => {
+    const roi = Math.round(r.roi);
+    bSEl(`bbar-${p}-lbl`, bfmt(vol)+'개/월');
+    const fillEl = document.getElementById(`bbar-${p}-fill`);
+    const valEl  = document.getElementById(`bbar-${p}-val`);
+    const pct = Math.max(0, (r.roi/(maxR*1.2))*100);
+    fillEl.style.width = pct+'%';
+    valEl.textContent = (roi>=0?'+':'')+roi+'%';
+    if (r.roi>100) {
+      fillEl.style.background='linear-gradient(90deg,#00e5b0,rgba(0,229,176,0.6))'; valEl.style.color='#00e5b0';
+    } else if (r.roi>=0) {
+      fillEl.style.background='linear-gradient(90deg,#ffd32a,rgba(255,211,42,0.6))'; valEl.style.color='#ffd32a';
+    } else {
+      fillEl.style.background='linear-gradient(90deg,#ff4757,rgba(255,71,87,0.6))'; valEl.style.color='#ff4757';
+      fillEl.style.width=Math.min(30,Math.abs(r.roi)/maxR*100)+'%';
+    }
+  });
+}
+
+function bRenderStrategy() {
+  const { moq,cost,margin,mold,cert,other,mid } = bepState;
+  const fi=mold+cert+other, si=moq*cost, ti=fi+si;
+  const s1m=moq*margin, s1p=s1m-ti, s1r=Math.round(s1p/ti*100);
+  bSEl('bst1-max', bfmt(moq)+'개');
+  bSEl('bst1-margin', bfmtWF(s1m));
+  bSEl('bst1-invest', bfmtWF(ti));
+  const p1e=document.getElementById('bst1-profit');
+  p1e.textContent=(s1p>=0?'+':'')+bfmtWF(s1p); p1e.style.color=s1p>=0?'#00e5b0':'#ff4757';
+  bSEl('bst1-roi',(s1r>=0?'+':'')+s1r+'%');
+
+  let inv=moq, rm=null;
+  for (let m=1;m<=24;m++) { inv-=mid; if(inv<=0&&rm===null) rm=m; }
+  const r2=bCalc(mid);
+  bSEl('bst2-restock', rm?rm+'개월차':'불필요');
+  bSEl('bst2-cost',    bfmtWF(si));
+  bSEl('bst2-bep',     r2.bepMonths<=24?r2.bepMonths.toFixed(1)+'개월':'24개월 초과');
+  const p2e=document.getElementById('bst2-profit');
+  p2e.textContent=(r2.annualProfit>=0?'+':'')+bfmtWF(r2.annualProfit);
+  p2e.style.color=r2.annualProfit>=0?'#00e5b0':'#ff4757';
+}
+
+function bepRecalc() {
+  const { moq,cost,margin,mold,cert,other } = bepState;
+  const fi=mold+cert+other, si=moq*cost, ti=fi+si;
+  const bepQty = margin>0 ? Math.ceil(ti/margin) : 0;
+
+  bSEl('bep-kpi-bep',    bfmt(bepQty)+'개');
+  bSEl('bep-kpi-invest', bfmtW(ti));
+  bSEl('bep-kpi-stock',  bfmtW(si));
+  bSEl('bep-kpi-stock-sub', bfmt(moq)+'개 × '+bfmt(cost)+'원');
+  bSEl('bep-kpi-margin', bfmt(margin)+'원');
+  bSEl('binv-mold',  bfmtWF(mold));
+  bSEl('binv-cert',  bfmtWF(cert));
+  bSEl('binv-other', bfmtWF(other));
+  bSEl('binv-stock', bfmtWF(si));
+  bSEl('binv-total', bfmtWF(ti));
+
+  const rS=bRenderSc('slow',bepState.slow);
+  const rM=bRenderSc('mid', bepState.mid);
+  const rF=bRenderSc('fast',bepState.fast);
+  bRenderBars(rS,rM,rF);
+  bRenderStrategy();
+}
+
+// BEP 제품 목록은 updateSummary에서 갱신 (recalcCard → updateSummary 순으로 자연스럽게 연결됨)
+
+// 초기 BEP 실행
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    renderBepProductSelect();
+    bepRecalc();
+  }, 200);
+});
+</script>
+</body>
+</html>
